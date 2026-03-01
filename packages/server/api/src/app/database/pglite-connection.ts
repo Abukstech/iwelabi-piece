@@ -33,42 +33,54 @@ export const createPGliteDataSource = (): DataSource => {
     }
 
     const dataPath = getPGliteDataPath()
+    
+    console.log('[PGlite] Initializing with data path:', dataPath || 'memory')
 
-    return new DataSource({
-        type: 'postgres',
-        driver: new PGliteDriver({
-            ...spreadIfDefined('dataDir', dataPath),
-            serializers: {
-                [types.BOOL]: (val: unknown): string => {
-                    if (val === true || val === 'true' || val === 1) return 'TRUE'
-                    if (val === false || val === 'false' || val === 0) return 'FALSE'
-                    return String(val)
+    try {
+        return new DataSource({
+            type: 'postgres',
+            driver: new PGliteDriver({
+                ...spreadIfDefined('dataDir', dataPath),
+                // Add relaxed durability for better stability
+                relaxedDurability: true,
+                // Add debug flag
+                debug: process.env.PGLITE_DEBUG === 'true' ? 1 : undefined,
+                serializers: {
+                    [types.BOOL]: (val: unknown): string => {
+                        if (val === true || val === 'true' || val === 1) return 'TRUE'
+                        if (val === false || val === 'false' || val === 0) return 'FALSE'
+                        return String(val)
+                    },
                 },
-
-            },
-            parsers: {
-                [types.BYTEA]: (val: unknown): Buffer => {
-                    if (val instanceof Buffer) {
-                        return val
-                    }
-                    if (typeof val === 'string') {
-                        if (val.startsWith('\\x')) {
-                            return Buffer.from(val.slice(2), 'hex')
+                parsers: {
+                    [types.BYTEA]: (val: unknown): Buffer => {
+                        if (val instanceof Buffer) {
+                            return val
                         }
-                        return Buffer.from(val)
-                    }
-                    if (val && typeof val === 'object' && 'length' in val) {
-                        return Buffer.from(val as Uint8Array)
-                    }
-                    throw new Error(`Unexpected bytea value type: ${typeof val}`)
+                        if (typeof val === 'string') {
+                            if (val.startsWith('\\x')) {
+                                return Buffer.from(val.slice(2), 'hex')
+                            }
+                            return Buffer.from(val)
+                        }
+                        if (val && typeof val === 'object' && 'length' in val) {
+                            return Buffer.from(val as Uint8Array)
+                        }
+                        throw new Error(`Unexpected bytea value type: ${typeof val}`)
+                    },
                 },
-            },
-        }).driver,
-        migrationsRun: true,
-        migrationsTransactionMode: 'each',
-        migrations: getMigrations(),
-        synchronize: false,
-        ...commonProperties,
-    })
+            }).driver,
+            migrationsRun: true,
+            migrationsTransactionMode: 'each',
+            migrations: getMigrations(),
+            synchronize: false,
+            ...commonProperties,
+        })
+    } catch (error) {
+        console.error('[PGlite] Failed to initialize:', error)
+        console.error('[PGlite] Data path:', dataPath)
+        console.error('[PGlite] Node version:', process.version)
+        console.error('[PGlite] Platform:', process.platform, process.arch)
+        throw new Error(`PGlite initialization failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
 }
-

@@ -19,6 +19,11 @@ type WebsiteBrand = {
     };
   };
 };
+const normalizeWebsiteName = (name: string): string => {
+  return name
+    .replace(/activepieces/gi, 'Iwelabi AI')
+    .replace(/iwelabi ait/gi, 'Iwelabi AI');
+};
 const queryKey = ['flags'];
 export const flagsHooks = {
   queryKey,
@@ -31,7 +36,10 @@ export const flagsHooks = {
   },
   useWebsiteBranding: () => {
     const { data: theme } = flagsHooks.useFlag<WebsiteBrand>(ApFlagId.THEME);
-    return theme!;
+    return {
+      ...theme!,
+      websiteName: normalizeWebsiteName(theme!.websiteName),
+    };
   },
   useFlag: <T>(flagId: ApFlagId) => {
     const data = useSuspenseQuery<FlagsMap, Error>({

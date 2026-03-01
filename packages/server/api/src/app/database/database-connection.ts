@@ -57,6 +57,8 @@ import { createPostgresDataSource } from './postgres-connection'
 
 const databaseType = system.get(AppSystemProp.DB_TYPE)
 
+console.log('[Database] Using database type:', databaseType)
+
 function getEntities(): EntitySchema<unknown>[] {
     return [
         TriggerEventEntity,

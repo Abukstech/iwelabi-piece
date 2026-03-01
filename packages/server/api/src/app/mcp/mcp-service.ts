@@ -51,7 +51,7 @@ export const mcpServerService = (log: FastifyBaseLogger) => {
         },
         buildServer: async ({ mcp }: BuildServerRequest): Promise<McpServer> => {
             const server = new McpServer({
-                name: 'Activepieces',
+                name: 'Iwelabi AI',
                 version: '1.0.0',
             })
             const enabledFlows = mcp.flows.filter((flow) => flow.status === FlowStatus.ENABLED)

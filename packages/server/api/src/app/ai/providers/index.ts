@@ -14,7 +14,7 @@ export const aiProviders: Record<AIProviderName, AIProviderStrategy<AIProviderCo
     [AIProviderName.GOOGLE]: googleProvider,
     [AIProviderName.ACTIVEPIECES]: {
         ...openRouterProvider,
-        name: 'Activepieces',
+        name: 'Iwelabi AI',
     },
 }
 

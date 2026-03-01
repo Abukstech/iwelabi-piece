@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: iwelabi-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    autoDeploy: true
+    healthCheckPath: /
+    disk:
+      name: iwelabi-ai-cache
+      mountPath: /usr/src/app/cache
+      sizeGB: 10
+    envVars:
+      - key: AP_ENVIRONMENT
+        value: prod
+      - key: AP_FRONTEND_URL
+        sync: false
+      - key: AP_ENGINE_EXECUTABLE_PATH
+        value: dist/packages/engine/main.js
+      - key: AP_EXECUTION_MODE
+        value: UNSANDBOXED
+      - key: AP_ENCRYPTION_KEY
+        sync: false
+      - key: AP_JWT_SECRET
+        generateValue: true
+      - key: AP_POSTGRES_URL
+        fromDatabase:
+          name: iwelabi-ai-db
+          property: connectionString
+      - key: AP_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: iwelabi-ai-kv
+          property: connectionString
+      - key: AP_TELEMETRY_ENABLED
+        value: "false"
+      - key: AP_TEMPLATES_SOURCE_URL
+        value: https://cloud.activepieces.com/api/v1/flow-templates
+
+  - type: keyvalue
+    name: iwelabi-ai-kv
+    ipAllowList: []
+
+databases:
+  - name: iwelabi-ai-db
+    ipAllowList: []

@@ -11,6 +11,10 @@ import { FastifyBaseLogger } from 'fastify'
 const DIST_PIECES_PATH = resolve(cwd(), 'dist', 'packages', 'pieces')
 const SOURCE_PIECES_PATH = resolve(cwd(), 'packages', 'pieces')
 
+const isFileNotFoundError = (error: unknown): boolean => {
+    return typeof error === 'object' && error !== null && 'code' in error && (error as NodeJS.ErrnoException).code === 'ENOENT'
+}
+
 export const filePiecesUtils = (log: FastifyBaseLogger) => ({
 
     getPackageNameFromFolderPath: async (folderPath: string): Promise<string> => {
@@ -47,7 +51,8 @@ export const filePiecesUtils = (log: FastifyBaseLogger) => ({
             catch (e) {
                 log.error({
                     name: 'findDistPiecePathByPackageName',
-                    message: JSON.stringify(e),
+                    message: e instanceof Error ? e.message : String(e),
+                    stack: e instanceof Error ? e.stack : undefined,
                 }, 'Error finding dist piece path by package name')
             }
         }
@@ -76,12 +81,30 @@ export const filePiecesUtils = (log: FastifyBaseLogger) => ({
 
 const findAllPiecesFolder = async (folderPath: string): Promise<string[]> => {
     const paths = []
-    const files = await readdir(folderPath)
+    let files: string[] = []
+    try {
+        files = await readdir(folderPath)
+    }
+    catch (e) {
+        if (isFileNotFoundError(e)) {
+            return []
+        }
+        throw e
+    }
 
     const ignoredFiles = ['node_modules', 'dist', 'framework', 'common']
     for (const file of files) {
         const filePath = join(folderPath, file)
-        const fileStats = await stat(filePath)
+        let fileStats
+        try {
+            fileStats = await stat(filePath)
+        }
+        catch (e) {
+            if (isFileNotFoundError(e)) {
+                continue
+            }
+            throw e
+        }
         if (
             fileStats.isDirectory() &&
             !ignoredFiles.includes(file)

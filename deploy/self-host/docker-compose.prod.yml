@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  activepieces:
+    image: ${AP_IMAGE}
+    container_name: iwelabi-ai-app
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - redis
+    env_file:
+      - .env.prod
+    environment:
+      AP_ENGINE_EXECUTABLE_PATH: dist/packages/engine/main.js
+      AP_ENVIRONMENT: prod
+      AP_EXECUTION_MODE: UNSANDBOXED
+      AP_POSTGRES_HOST: postgres
+      AP_POSTGRES_PORT: 5432
+      AP_REDIS_HOST: redis
+      AP_REDIS_PORT: 6379
+    ports:
+      - '127.0.0.1:8080:80'
+    volumes:
+      - activepieces_cache:/usr/src/app/cache
+
+  postgres:
+    image: postgres:14.4
+    container_name: iwelabi-ai-postgres
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    environment:
+      POSTGRES_DB: ${AP_POSTGRES_DATABASE}
+      POSTGRES_USER: ${AP_POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${AP_POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7.0.7
+    container_name: iwelabi-ai-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+
+volumes:
+  postgres_data:
+  redis_data:
+  activepieces_cache:
